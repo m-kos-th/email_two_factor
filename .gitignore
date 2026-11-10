@@ -1,0 +1,6 @@
+# VS Code / SFTP (ห้าม upload — อาจมี credentials)
+.vscode/
+.vscode-server/
+
+# OS
+.DS_Store

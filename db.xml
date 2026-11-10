@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<schema version="0.3">
+	<table name="EmailTwoFactorUsers">
+		<field name="uID" type="I" size="10">
+			<key />
+			<unsigned />
+		</field>
+		<field name="dateEnabled" type="I" size="10">
+			<unsigned />
+			<default value="0" />
+		</field>
+		<field name="enabledBy" type="I" size="10">
+			<unsigned />
+			<default value="0" />
+		</field>
+	</table>
+</schema>
