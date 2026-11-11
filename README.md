@@ -5,7 +5,7 @@ one-time password (OTP) is emailed to the account and must be entered before the
 
 - 2FA is **opt-in per user**. Only users ticked in the Dashboard must pass the OTP.
 - Only the **Super Admin** (`admin`, user ID 1) can change the settings or choose the users.
-- One package folder works on both **concrete5 5.6.x** and **Concrete CMS 8.x**; the controller picks the right code path from `APP_VERSION`.
+- One package folder works on **concrete5 5.6.x**, **concrete5 5.7.5+** and **Concrete CMS 8.x**; the controller picks the right code path from `APP_VERSION`.
 
 Package handle: `email_two_factor`
 
@@ -14,7 +14,8 @@ Package handle: `email_two_factor`
 | Concrete | PHP | Status |
 |---|---|---|
 | concrete5 5.6.3.4 | 5.6.40 (code avoids PHP 7 syntax; 5.3+ by design) | Target. Verified against core source only, needs a live test |
-| concrete5 5.7.x | - | **Not supported** (the 5.6 code path would be loaded and fail) |
+| concrete5 5.7.5 and newer 5.7.x | 5.3.3+ (code avoids PHP 7 syntax) | Supported. Written against the 5.7.5.13 core source, **not yet tested on a live 5.7 site** |
+| concrete5 5.7.0 - 5.7.4 | - | **Not supported** (the install is refused: it needs 5.7.5 or newer) |
 | Concrete CMS 8.5.7 | 7.4.33 (7.1+ required) | Target. Verified against core source, live test in progress |
 | Concrete CMS 9.x | - | Not verified |
 
@@ -38,8 +39,9 @@ The supported versions and the Concrete/PHP version of the running site are also
 2. Copy this folder to `packages/email_two_factor/` of the site (the folder name must be `email_two_factor`).
 3. Install it:
    - 8.x: **Dashboard > Extend Concrete > Add Functionality**, click **Install**.
+   - 5.7: **Dashboard > Extend concrete5 > Add Functionality**, click **Install**.
    - 5.6: **Dashboard > Extend concrete5 > Install Packages**, click **Install**.
-4. Open **Dashboard > Members > Email Two-Factor (OTP)** (5.6: **Dashboard > Users > Email Two-Factor (OTP)**) as the Super Admin.
+4. Open **Dashboard > Members > Email Two-Factor (OTP)** (5.6 and 5.7: **Dashboard > Users > Email Two-Factor (OTP)**) as the Super Admin.
 5. Tick **Enabled** and click **Save settings**.
 6. Click **Send test email to myself** and confirm the email arrives.
 7. In **2) Choose which users must use OTP**, tick the users and click **Save selection**.
@@ -82,7 +84,7 @@ Add this line to a file loaded at startup, then remove it once fixed:
 define('EMAIL_TWO_FACTOR_DISABLED', true);
 ```
 
-- 8.x: `application/bootstrap/app.php`
+- 8.x and 5.7: `application/bootstrap/app.php`
 - 5.6: `config/site.php`
 
 ## Audit log

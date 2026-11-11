@@ -4,7 +4,9 @@ namespace Concrete\Package\EmailTwoFactor\Controller\SinglePage\Dashboard\Users;
 
 defined('C5_EXECUTE') or die('Access Denied.');
 
-$etfServiceFile = __DIR__ . '/../../../../src/Concrete/Service/EmailTwoFactor.php';
+// 5.7.x uses its own service class (PHP 5.3-compatible); 8.x uses EmailTwoFactor
+$etfServiceFile = dirname(__FILE__) . '/../../../../src/Concrete/Service/'
+    . (version_compare(APP_VERSION, '8.0.0', '<') ? 'EmailTwoFactor57.php' : 'EmailTwoFactor.php');
 // load only if present: this file is also autoloaded by the core while uninstalling the package
 if (is_file($etfServiceFile)) {
     require_once $etfServiceFile;
@@ -14,28 +16,37 @@ use Concrete\Core\Page\Controller\DashboardPageController;
 use Concrete\Core\User\User;
 use Concrete\Core\User\UserInfo;
 use Concrete\Core\User\UserList;
-use Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor as Service;
 
 /**
- * Dashboard > Users > Email Two-Factor (OTP) - concrete5 / Concrete CMS 8.x
+ * Dashboard > Users > Email Two-Factor (OTP) - concrete5 5.7.x and Concrete CMS 8.x
  * Settings, and per-user selection of who must use an OTP at login
  */
 class EmailTwoFactor extends DashboardPageController
 {
-    /** @var Service */
+    /** @var \Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor|\Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor57 */
     protected $service;
 
     /** @var bool true when the current user is not the Super Admin */
     protected $denied = false;
 
+    /** The service of the running core (5.7.x: EmailTwoFactor57, 8.x: EmailTwoFactor) */
+    protected function createService()
+    {
+        if (version_compare(APP_VERSION, '8.0.0', '<')) {
+            return \Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor57::getInstance();
+        }
+
+        return $this->app->make('Concrete\\Package\\EmailTwoFactor\\Service\\EmailTwoFactor');
+    }
+
     public function on_start()
     {
         parent::on_start();
         // only the Super Admin (user #1 / superuser) may manage these settings
-        $u = $this->app->make(User::class);
+        $u = $this->app->make('Concrete\\Core\\User\\User');
         $this->denied = !($u->isRegistered() && $u->isSuperUser());
         $this->set('denied', $this->denied);
-        $this->service = $this->app->make(Service::class);
+        $this->service = $this->createService();
     }
 
     public function view($status = null)
@@ -95,11 +106,11 @@ class EmailTwoFactor extends DashboardPageController
         $this->set('coreIpBanEnabled', $s->isIpBanEnabled());
         $this->set('globallyDisabledByConstant', $s->isDisabledByConstant());
         $this->set('emailsDisabled', !$s->emailsEnabled());
-        $u = $this->app->make(User::class);
+        $u = $this->app->make('Concrete\\Core\\User\\User');
         $this->set('currentUID', (int) $u->getUserID());
         $this->set('form', $this->app->make('helper/form'));
 
-        $this->render('/dashboard/users/email_two_factor_c8', Service::PKG_HANDLE);
+        $this->render('/dashboard/users/email_two_factor_c8', 'email_two_factor');
     }
 
     public function save_settings()
@@ -128,7 +139,7 @@ class EmailTwoFactor extends DashboardPageController
         $s->saveSetting('notify_on_lock', $this->post('notify_on_lock') ? 1 : 0);
         $s->saveSetting('count_ip_ban', $this->post('count_ip_ban') ? 1 : 0);
 
-        $me = $this->app->make(User::class);
+        $me = $this->app->make('Concrete\\Core\\User\\User');
         $s->log('settings_saved', $me->getUserID());
 
         return $this->redirect('/dashboard/users/email_two_factor', 'settings_saved');
@@ -152,7 +163,7 @@ class EmailTwoFactor extends DashboardPageController
         $shown = is_array($shown) ? array_map('intval', $shown) : array();
         $enabled = is_array($enabled) ? array_map('intval', $enabled) : array();
 
-        $me = $this->app->make(User::class);
+        $me = $this->app->make('Concrete\\Core\\User\\User');
         $myID = (int) $me->getUserID();
 
         foreach ($shown as $uID) {
@@ -185,7 +196,7 @@ class EmailTwoFactor extends DashboardPageController
 
             return $this->view();
         }
-        $u = $this->app->make(User::class);
+        $u = $this->app->make('Concrete\\Core\\User\\User');
         $ui = UserInfo::getByID($u->getUserID());
         if (is_object($ui)) {
             $ok = $this->service->sendMail($ui, '123456', max(1, (int) $this->service->setting('expire_minutes')), true);

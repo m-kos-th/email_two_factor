@@ -20,7 +20,7 @@ Include the Concrete version, PHP version, steps to reproduce and the expected i
 - **Fail-open design:** if the package files are incomplete, or the `EmailTwoFactorUsers` table cannot be read, the gate does not block the site, so a package fault cannot lock everyone out. The failure is logged where possible.
 - **Email is the second factor.** Anyone who controls the mailbox can pass the OTP step. Use accounts with their own protected mailboxes.
 - **Global switch:** when **Enabled** is off, or `EMAIL_TWO_FACTOR_DISABLED` is defined, nobody is asked for an OTP. Treat write access to site config files as privileged.
-- **8.x:** the page-level gate runs when a page is rendered. Pure JSON or route endpoints that render no page are not gated.
-- **8.x:** the core `User::persist()` does not regenerate the session ID after login (same as the core login). 5.6 regenerates it in `loginByUserID`.
+- **5.7 and 8.x:** the page-level gate runs when a page is rendered. Pure JSON or route endpoints that render no page are not gated.
+- **5.7 and 8.x:** the core `User::persist()` does not regenerate the session ID after login (same as the core login). 5.6 regenerates it in `loginByUserID`.
 - Shared office IPs: with the IP ban option on, one banned IP affects everyone behind it.
-- Not an independent security audit. The code has been reviewed manually, and checked against the 5.6.3.4 and 8.5.7 core sources.
+- Not an independent security audit. The code has been reviewed manually, and checked against the 5.6.3.4, 5.7.5.13 and 8.5.7 core sources (5.7 not yet tested on a live site).

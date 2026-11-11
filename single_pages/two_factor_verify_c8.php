@@ -1,7 +1,7 @@
 <?php
 defined('C5_EXECUTE') or die('Access Denied.');
 
-/* Concrete CMS 8.x view of /two_factor_verify (the 5.6 view is two_factor_verify.php) */
+/* 5.7.x and 8.x view of /two_factor_verify (the 5.6 view is two_factor_verify.php) */
 $e = function ($s) {
     return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 };

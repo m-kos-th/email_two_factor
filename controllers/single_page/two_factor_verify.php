@@ -4,7 +4,9 @@ namespace Concrete\Package\EmailTwoFactor\Controller\SinglePage;
 
 defined('C5_EXECUTE') or die('Access Denied.');
 
-$etfServiceFile = __DIR__ . '/../../src/Concrete/Service/EmailTwoFactor.php';
+// 5.7.x uses its own service class (PHP 5.3-compatible); 8.x uses EmailTwoFactor
+$etfServiceFile = dirname(__FILE__) . '/../../src/Concrete/Service/'
+    . (version_compare(APP_VERSION, '8.0.0', '<') ? 'EmailTwoFactor57.php' : 'EmailTwoFactor.php');
 // load only if present: this file is also autoloaded by the core while uninstalling the package
 if (is_file($etfServiceFile)) {
     require_once $etfServiceFile;
@@ -12,14 +14,13 @@ if (is_file($etfServiceFile)) {
 
 use Concrete\Core\Page\Controller\PageController;
 use Concrete\Core\User\User;
-use Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor;
 
 /**
- * OTP entry page shown after login (single page: /two_factor_verify) - concrete5 / Concrete CMS 8.x
+ * OTP entry page shown after login (single page: /two_factor_verify) - concrete5 5.7.x and Concrete CMS 8.x
  */
 class TwoFactorVerify extends PageController
 {
-    /** @var EmailTwoFactor */
+    /** @var \Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor|\Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor57 */
     protected $service;
 
     /** @var string[] */
@@ -30,14 +31,24 @@ class TwoFactorVerify extends PageController
 
     protected $supportsPageCache = false;
 
+    /** The service of the running core (5.7.x: EmailTwoFactor57, 8.x: EmailTwoFactor) */
+    protected function createService()
+    {
+        if (version_compare(APP_VERSION, '8.0.0', '<')) {
+            return \Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor57::getInstance();
+        }
+
+        return $this->app->make('Concrete\\Package\\EmailTwoFactor\\Service\\EmailTwoFactor');
+    }
+
     public function on_start()
     {
-        $this->service = $this->app->make(EmailTwoFactor::class);
+        $this->service = $this->createService();
         $this->csrf = $this->app->make('helper/validation/token');
 
         if (!$this->service->getPending()) {
             // no login is waiting for an OTP
-            $u = $this->app->make(User::class);
+            $u = $this->app->make('Concrete\\Core\\User\\User');
             $this->redirect($u->isRegistered() ? '/' : '/login');
         }
 
@@ -59,7 +70,7 @@ class TwoFactorVerify extends PageController
             $this->redirect('/login');
         }
 
-        $base = DIR_REL . '/packages/' . EmailTwoFactor::PKG_HANDLE;
+        $base = DIR_REL . '/packages/email_two_factor';
         $this->addHeaderItem('<link rel="stylesheet" type="text/css" href="' . $base . '/css/two_factor_verify.css">');
         $this->addFooterItem('<script type="text/javascript" src="' . $base . '/js/two_factor_verify.js"></script>');
 
@@ -80,7 +91,7 @@ class TwoFactorVerify extends PageController
         $this->set('errors', $this->errors);
 
         // the 8.x view lives in its own file (the 5.6 one shares the same name with the 5.6 helpers)
-        $this->render('/two_factor_verify_c8', EmailTwoFactor::PKG_HANDLE);
+        $this->render('/two_factor_verify_c8', 'email_two_factor');
     }
 
     /** POST: verify the code */

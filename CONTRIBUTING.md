@@ -24,11 +24,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The package supports two Concr
 for f in $(git ls-files '*.php'); do php -l "$f"; done
 ```
 
-Run it with the oldest PHP you can get (5.6 for the 5.6 files, 7.4 for the 8.x files) when possible.
+Run it with the oldest PHP you can get (5.6 for the 5.6 and 5.7 files, 7.4 for the 8.x files) when possible.
+The 5.6 and 5.7 code paths (and `controller.php`, `includes/`, the single page controllers) must stay PHP 5.3-compatible: no `::class`, short arrays, `finally`, `random_bytes()` or `hash_equals()` without a guard.
 
 ## Live test checklist
 
-Run on every supported version (5.6.3.4 / PHP 5.6.40 and 8.5.7 / PHP 7.4.33) after install and after every upgrade.
+Run on every supported version (5.6.3.4 / PHP 5.6.40, 5.7.5.x and 8.5.7 / PHP 7.4.33) after install and after every upgrade.
 
 1. Install the package. The settings page loads for the Super Admin and shows a notice for other administrators.
 2. Tick **Enabled**, save, reload: the box stays ticked, and the other values persist.

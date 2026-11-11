@@ -3,9 +3,17 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-Package versions are declared in `controller.php`: `1.1.1` for the concrete5 5.6 controller and `1.2.0` for the Concrete CMS 8.x controller.
+Package versions are declared in `controller.php`: `1.1.1` for the concrete5 5.6 controller, `1.3.0` for the concrete5 5.7 controller and `1.2.0` for the Concrete CMS 8.x controller.
 
 ## [Unreleased]
+
+### Added
+- **concrete5 5.7.5+ support** (verified against the 5.7.5.13 core source, **not yet tested on a live 5.7 site**): package controller `Concrete\Package\EmailTwoFactor\Controller` for `APP_VERSION` 5.7.0 to below 8.0.0 (`appVersionRequired` 5.7.5, so 5.7.0 - 5.7.4 are refused), service `src/Concrete/Service/EmailTwoFactor57.php` (PHP 5.3-compatible, with a guarded `random_bytes` / `hash_equals` fallback), reuse of the 8.x single page controllers and `*_c8` views. The post-login redirect is delegated to the core Login controller (`chooseRedirect`), the `rUri` / `rcID` session keys are restored after the OTP, and IP ban integration uses the 5.7 `ip` service.
+- `includes/supported_versions.php` and the Notes on both settings pages describe 5.7.x (5.7.5+ supported, 5.7.0 - 5.7.4 not supported).
+
+### Changed
+- `controller.php` no longer uses `::class`, so the file also parses on PHP 5.3 / 5.4 (required for 5.6 and 5.7 sites; runtime behavior of the 8.x controller is unchanged). The 5.6 controller is now declared for `APP_VERSION` below 5.7.0 (was below 8.0.0).
+- The 5.7/8.x single page controllers choose their service class by `APP_VERSION` and no longer use `::class`.
 
 ### Fixed
 - **8.x:** settings were never persisted (the Enabled switch and every other option returned to its default after saving). Config keys are now stored as `group.item` (`email_two_factor::settings.<key>`); a bare key is parsed by the core as a group without an item and is silently dropped. Because the saved `enabled` value was effectively 0 or missing, ticked users were not asked for an OTP.

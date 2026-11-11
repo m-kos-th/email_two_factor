@@ -1,7 +1,7 @@
 <?php
 defined('C5_EXECUTE') or die('Access Denied.');
 
-/* Concrete CMS 8.x view of Dashboard > Users > Email Two-Factor (OTP) (the 5.6 view is email_two_factor.php) */
+/* 5.7.x and 8.x view of Dashboard > Users > Email Two-Factor (OTP) (the 5.6 view is email_two_factor.php) */
 $esc = function ($s) {
     return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 };
@@ -158,7 +158,7 @@ if (!empty($denied)) {
 <ul class="text-muted">
 	<li><?php echo t('Users with OTP enabled cannot use "Remember me" to skip the OTP step.'); ?></li>
 	<?php $etfSupport = include dirname(__FILE__) . '/../../../includes/supported_versions.php'; $etfCur = $etfSupport['current']; ?>
-	<li><?php echo t('Supported versions: concrete5 5.6.x (PHP 5.3 to 5.6) and Concrete CMS 8.x (PHP 7.1 or newer). Verified against 5.6.3.4 and 8.5.7. concrete5 5.7.x is not supported and Concrete CMS 9.x has not been verified.'); ?></li>
+	<li><?php echo t('Supported versions: concrete5 5.6.x (PHP 5.3 to 5.6), concrete5 5.7.5 or newer (PHP 5.3.3 or newer) and Concrete CMS 8.x (PHP 7.1 or newer). Verified against 5.6.3.4, 5.7.5.13 (core source only) and 8.5.7. concrete5 5.7.0 to 5.7.4 are not supported and Concrete CMS 9.x has not been verified.'); ?></li>
 	<li><?php echo t('This site: Concrete %s, PHP %s.', $esc($etfCur['app']), $esc($etfCur['php'])); ?> <?php echo $esc($etfCur['message']); ?></li>
 	<li><?php echo t('Activity (codes sent, wrong codes, locks, IP bans, logins, changes to this page) is recorded in Dashboard > Reports > Logs under the channel "email_two_factor". The codes themselves are never logged.'); ?></li>
 	<li><?php echo t('Emergency access (email not arriving / locked out): add this line to application/bootstrap/app.php (or any file loaded at startup) to switch OTP off site-wide temporarily: define(\'EMAIL_TWO_FACTOR_DISABLED\', true);'); ?></li>
