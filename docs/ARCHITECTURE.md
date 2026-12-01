@@ -1,5 +1,7 @@
 # Architecture
 
+> Branch `concrete5.6` contains only the concrete5 5.6.x files. The 8.x files listed below live on the `concrete8` branch.
+
 ## Package layout
 
 ```

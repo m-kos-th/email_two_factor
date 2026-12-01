@@ -1,17 +1,10 @@
-Email Two-Factor Authentication (OTP) - concrete5 5.6.x / PHP 5.6  AND  Concrete CMS 8.x / PHP 7.1+
-====================================================================================================
+Email Two-Factor Authentication (OTP) - concrete5 5.6.x (PHP 5.3+)
+==================================================================
 
-SUPPORTED VERSIONS (one package folder, the controller picks the right code by APP_VERSION)
-- concrete5 5.6.x (PHP 5.3+)       : models/, controllers/, single_pages/*.php (without the _c8 suffix)
-- concrete5 / Concrete CMS 8.x     : src/Concrete/, controllers/single_page/, single_pages/*_c8.php
-  (written against 8.5.7; needs PHP 7.1+ for random_bytes / hash_equals)
-Notes for 8.x:
-- Settings are stored in the package config (database), the audit log goes to Dashboard > Reports > Logs
-  (channel "email_two_factor"), the emergency switch is define('EMAIL_TWO_FACTOR_DISABLED', true);
-  in a file loaded at startup (e.g. application/bootstrap/app.php).
-- Emails must be enabled (concrete.email.enabled) and the site mail settings must work.
-- A user logged in only through the "Remember me" cookie is stopped at the first rendered page view
-  (not on pure JSON/route endpoints that render no page).
+SUPPORTED VERSIONS
+- concrete5 5.6.x (verified against 5.6.3.4, PHP 5.3+)
+- This package does NOT run on concrete5 5.7.x or Concrete CMS 8.x.
+  For Concrete CMS 8.x download the "concrete8" release.
 
 INSTALL
 1. Back up the database and files first.

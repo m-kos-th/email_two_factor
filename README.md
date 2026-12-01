@@ -5,7 +5,7 @@ one-time password (OTP) is emailed to the account and must be entered before the
 
 - 2FA is **opt-in per user**. Only users ticked in the Dashboard must pass the OTP.
 - Only the **Super Admin** (`admin`, user ID 1) can change the settings or choose the users.
-- One package folder works on both **concrete5 5.6.x** and **Concrete CMS 8.x**; the controller picks the right code path from `APP_VERSION`.
+- **This branch (`concrete5.6`) is for concrete5 5.6.x only.** For Concrete CMS 8.x use the [`concrete8`](../../tree/concrete8) branch or its release.
 
 Package handle: `email_two_factor`
 
@@ -13,12 +13,14 @@ Package handle: `email_two_factor`
 
 | Concrete | PHP | Status |
 |---|---|---|
-| concrete5 5.6.3.4 | 5.6.40 (code avoids PHP 7 syntax; 5.3+ by design) | Target. Verified against core source only, needs a live test |
-| concrete5 5.7.x | - | **Not supported** (the 5.6 code path would be loaded and fail) |
-| Concrete CMS 8.5.7 | 7.4.33 (7.1+ required) | Target. Verified against core source, live test in progress |
-| Concrete CMS 9.x | - | Not verified |
+| concrete5 5.6.x (target 5.6.3.4) | 5.3+ (tested target 5.6.40) | **Supported by this release** |
+| concrete5 5.7.x | - | Not supported (see the `concrete5.7` branch, work in progress) |
+| Concrete CMS 8.x | 7.1+ | Use the `concrete8` release |
 
-The supported versions and the Concrete/PHP version of the running site are also shown in the **Notes** at the bottom of the settings page (Super Admin only).
+## Download
+
+Download `email_two_factor-v1.1.2-concrete5.6.zip` from the [Releases](../../releases) page.
+The zip already contains the `email_two_factor/` folder; extract it into `packages/`.
 
 ## Features
 
@@ -36,10 +38,8 @@ The supported versions and the Concrete/PHP version of the running site are also
 
 1. Back up the database and files.
 2. Copy this folder to `packages/email_two_factor/` of the site (the folder name must be `email_two_factor`).
-3. Install it:
-   - 8.x: **Dashboard > Extend Concrete > Add Functionality**, click **Install**.
-   - 5.6: **Dashboard > Extend concrete5 > Install Packages**, click **Install**.
-4. Open **Dashboard > Members > Email Two-Factor (OTP)** (5.6: **Dashboard > Users > Email Two-Factor (OTP)**) as the Super Admin.
+3. Install it: **Dashboard > Extend concrete5 > Install Packages**, click **Install**.
+4. Open **Dashboard > Users > Email Two-Factor (OTP)** as the Super Admin.
 5. Tick **Enabled** and click **Save settings**.
 6. Click **Send test email to myself** and confirm the email arrives.
 7. In **2) Choose which users must use OTP**, tick the users and click **Save selection**.
@@ -82,8 +82,7 @@ Add this line to a file loaded at startup, then remove it once fixed:
 define('EMAIL_TWO_FACTOR_DISABLED', true);
 ```
 
-- 8.x: `application/bootstrap/app.php`
-- 5.6: `config/site.php`
+- `config/site.php`
 
 ## Audit log
 
@@ -97,11 +96,10 @@ The code itself is never logged.
 | Symptom | Likely cause |
 |---|---|
 | A ticked user signs in without an OTP | Global **Enabled** is unticked, or `EMAIL_TWO_FACTOR_DISABLED` is defined, or the user is not ticked. Check the red notice on the settings page and the log |
-| Settings revert after saving (8.x) | Fixed in the Unreleased section of the [changelog](CHANGELOG.md): config keys must be `group.item` |
 | "Only the Super Admin can change these settings" | Expected for any account other than user ID 1 |
 | No email arrives | Check mail settings and the **Sent Emails** log; use **Send test email to myself**; check spam |
 | Locked out | Use the emergency switch above |
-| 5.6 only: nothing happens at login | `ENABLE_APPLICATION_EVENTS` is defined as false in the site config (default is true) |
+| Nothing happens at login | `ENABLE_APPLICATION_EVENTS` is defined as false in the site config (default is true) |
 
 ## Uninstall
 
