@@ -1,5 +1,7 @@
 # Architecture
 
+> Branch `concrete8` contains only the Concrete CMS 8.x files. The 5.6 files listed below live on the `concrete5.6` branch.
+
 ## Package layout
 
 ```

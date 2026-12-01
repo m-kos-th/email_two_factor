@@ -3,9 +3,13 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-Package versions are declared in `controller.php`: `1.1.1` for the concrete5 5.6 controller and `1.2.0` for the Concrete CMS 8.x controller.
+This is the **Concrete CMS 8.x** branch (`concrete8`). concrete5 5.6.x releases are on the `concrete5.6` branch.
 
-## [Unreleased]
+## [1.2.1] - 2026-12-01 - Concrete CMS 8.x
+
+### Changed (release)
+- The 5.6 and 8.x code paths are now released separately: this release contains only the Concrete CMS 8.x files.
+- Release zip (`email_two_factor-v1.2.1-concrete8.zip`) contains the `email_two_factor/` folder ready to drop into `packages/`.
 
 ### Fixed
 - **8.x:** settings were never persisted (the Enabled switch and every other option returned to its default after saving). Config keys are now stored as `group.item` (`email_two_factor::settings.<key>`); a bare key is parsed by the core as a group without an item and is silently dropped. Because the saved `enabled` value was effectively 0 or missing, ticked users were not asked for an OTP.
@@ -24,7 +28,3 @@ Package versions are declared in `controller.php`: `1.1.1` for the concrete5 5.6
 
 ## [1.2.0] - Concrete CMS 8.x controller
 - Concrete CMS 8.x support (`src/Concrete`, `controllers/single_page`, `single_pages/*_c8.php`), written against 8.5.7.
-
-## [1.1.1] - concrete5 5.6 controller
-- concrete5 5.6.x support (`models`, `controllers`, `single_pages`).
-- Per-user OTP by email, Super Admin only settings, audit log, lock alert, IP ban integration, emergency switch.
