@@ -7,3 +7,6 @@ docs                export-ignore
 CONTRIBUTING.md     export-ignore
 SECURITY.md         export-ignore
 build-release.sh    export-ignore
+README.md           export-ignore
+CHANGELOG.md        export-ignore
+INSTALL.TXT         export-ignore
