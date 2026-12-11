@@ -9,7 +9,10 @@ defined('C5_EXECUTE') or die('Access Denied.');
  * Not supported: concrete5 5.7.x, Concrete CMS 10+ (not released / not verified).
  * Keep this in sync with the compatibility table in README.md and the text in the views.
  *
- * Returns array('current' => array('app', 'php', 'state' => ok|warn|bad, 'message'))
+ * Returns array(
+ *   'current'  => array('app', 'php', 'state' => ok|warn|bad, 'message', 'row' => key of the matching 'versions' row or ''),
+ *   'versions' => list of array('key', 'label', 'php', 'state' => ok|warn|bad, 'note') for the Notes table
+ * )
  */
 
 $etfAppVersion = defined('APP_VERSION') ? (string) APP_VERSION : '';
@@ -54,8 +57,33 @@ if ($etfAppVersion === '') {
 	$etfMessage = t('Not supported yet: Concrete CMS %s is newer than the versions this package was written for. Missing features are reported at the top of this page instead of causing an error.', $etfAppVersion);
 }
 
+$etfVersions = array(
+	array('key' => '5.6', 'label' => 'concrete5 5.6.x', 'php' => 'PHP 5.3 - 5.6', 'state' => 'ok', 'note' => t('Supported. Verified against 5.6.3.4.')),
+	array('key' => '5.7', 'label' => 'concrete5 5.7.x', 'php' => '-', 'state' => 'bad', 'note' => t('Not supported.')),
+	array('key' => '8', 'label' => 'Concrete CMS 8.x', 'php' => 'PHP 7.1+', 'state' => 'ok', 'note' => t('Supported. Verified against 8.5.7.')),
+	array('key' => '9', 'label' => 'Concrete CMS 9.x', 'php' => 'PHP 7.3+', 'state' => 'warn', 'note' => t('Compatibility mode: anything not available is shown as "not supported yet" instead of an error.')),
+	array('key' => '10', 'label' => 'Concrete CMS 10+', 'php' => '-', 'state' => 'bad', 'note' => t('Not supported yet.'))
+);
+
+$etfRow = '';
+if ($etfAppVersion !== '' && version_compare($etfAppVersion, '5.6.0', '>=')) {
+	if (version_compare($etfAppVersion, '5.7.0', '<')) {
+		$etfRow = '5.6';
+	} elseif (version_compare($etfAppVersion, '8.0.0', '<')) {
+		$etfRow = '5.7';
+	} elseif (version_compare($etfAppVersion, '9.0.0', '<')) {
+		$etfRow = '8';
+	} elseif (version_compare($etfAppVersion, '10.0.0', '<')) {
+		$etfRow = '9';
+	} else {
+		$etfRow = '10';
+	}
+}
+
 return array(
+	'versions' => $etfVersions,
 	'current' => array(
+		'row' => $etfRow,
 		'app' => $etfAppVersion,
 		'php' => $etfPhpVersion,
 		'state' => $etfState,

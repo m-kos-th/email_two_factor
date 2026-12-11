@@ -183,15 +183,94 @@ if (!empty($denied)) {
 <?php } ?>
 
 <hr />
-<h4><?php echo t('Notes'); ?></h4>
-<ul class="text-muted">
-	<li><?php echo t('Users with OTP enabled cannot use "Remember me" to skip the OTP step.'); ?></li>
-	<?php $etfSupport = include dirname(__FILE__) . '/../../../includes/supported_versions.php'; $etfCur = $etfSupport['current']; ?>
-	<li><?php echo t('Supported versions: concrete5 5.6.x (PHP 5.3 to 5.6), Concrete CMS 8.x (PHP 7.1 or newer) and Concrete CMS 9.x (PHP 7.3 or newer). Verified against 5.6.3.4 and 8.5.7; 9.x runs in compatibility mode, so anything that is not available there is shown as "not supported yet" instead of an error. concrete5 5.7.x is not supported.'); ?></li>
-	<li><?php echo t('This site: Concrete %s, PHP %s.', $esc($etfCur['app']), $esc($etfCur['php'])); ?> <?php echo $esc($etfCur['message']); ?></li>
-	<li><?php echo t('Activity (codes sent, wrong codes, locks, IP bans, logins, changes to this page) is recorded in Dashboard > Reports > Logs under the channel "email_two_factor". The codes themselves are never logged.'); ?></li>
-	<li><?php echo t('Emergency access (email not arriving / locked out): add this line to application/bootstrap/app.php (or any file loaded at startup) to switch OTP off site-wide temporarily: define(\'EMAIL_TWO_FACTOR_DISABLED\', true);'); ?></li>
-</ul>
+<?php
+$etfSupport = include dirname(__FILE__) . '/../../../includes/supported_versions.php';
+$etfCur = $etfSupport['current'];
+$etfStateLabel = array(
+	'ok' => '&#10003; ' . t('Supported'),
+	'warn' => '&#9888; ' . t('Compatibility mode'),
+	'bad' => '&#10005; ' . t('Not supported')
+);
+$etfState = isset($etfStateLabel[$etfCur['state']]) ? $etfCur['state'] : 'bad';
+?>
+<style>
+	.etf-notes { margin-bottom: 20px; }
+	.etf-notes h4 { margin-top: 0; }
+	.etf-notes .etf-site { border-left: 5px solid; border-radius: 4px; padding: 12px 15px; margin-bottom: 18px; }
+	.etf-notes .etf-site strong { font-size: 15px; }
+	.etf-notes .etf-ok { background: #e8f6ec; border-color: #2e9e4f; color: #1d6b34; }
+	.etf-notes .etf-warn { background: #fff6e0; border-color: #e0a100; color: #7a5600; }
+	.etf-notes .etf-bad { background: #fdeaea; border-color: #d33c3c; color: #8f2222; }
+	.etf-notes .etf-pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+	.etf-notes .etf-pill.etf-ok { background: #2e9e4f; color: #fff; }
+	.etf-notes .etf-pill.etf-warn { background: #e0a100; color: #fff; }
+	.etf-notes .etf-pill.etf-bad { background: #d33c3c; color: #fff; }
+	.etf-notes table.etf-versions { width: 100%; max-width: 900px; margin-bottom: 18px; }
+	.etf-notes table.etf-versions td, .etf-notes table.etf-versions th { padding: 8px 10px; vertical-align: middle; border-bottom: 1px solid #e5e5e5; }
+	.etf-notes table.etf-versions th { text-align: left; }
+	.etf-notes table.etf-versions td:nth-child(2) { white-space: nowrap; }
+	.etf-notes table.etf-versions tr.etf-current td { background: #eef4ff; font-weight: bold; }
+	.etf-notes .etf-here { font-size: 11px; color: #2f6fdb; margin-left: 6px; }
+	.etf-notes .etf-tips { list-style: none; padding: 0; margin: 0; max-width: 900px; }
+	.etf-notes .etf-tips li { display: flex; gap: 10px; padding: 10px 12px; margin-bottom: 8px; background: #f7f7f7; border-radius: 4px; }
+	.etf-notes .etf-tips .etf-ico { flex: 0 0 22px; font-size: 16px; line-height: 1.3; text-align: center; }
+	.etf-notes .etf-tips li.etf-emergency { background: #fdeaea; }
+	.etf-notes code { white-space: normal; word-break: break-all; }
+</style>
+
+<div class="etf-notes">
+	<h4><?php echo t('Notes'); ?></h4>
+
+	<div class="etf-site etf-<?php echo $etfState; ?>">
+		<strong><?php echo t('This site'); ?>: Concrete <?php echo $esc($etfCur['app']); ?> &middot; PHP <?php echo $esc($etfCur['php']); ?></strong>
+		&nbsp;<span class="etf-pill etf-<?php echo $etfState; ?>"><?php echo $etfStateLabel[$etfState]; ?></span><br />
+		<?php echo $esc($etfCur['message']); ?>
+	</div>
+
+	<h5><strong><?php echo t('Supported versions'); ?></strong></h5>
+	<table class="etf-versions">
+		<thead>
+			<tr>
+				<th><?php echo t('Concrete'); ?></th>
+				<th><?php echo t('PHP'); ?></th>
+				<th><?php echo t('Status'); ?></th>
+				<th><?php echo t('Details'); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ($etfSupport['versions'] as $etfV) { ?>
+				<tr class="<?php echo ($etfV['key'] === $etfCur['row']) ? 'etf-current' : ''; ?>">
+					<td>
+						<?php echo $esc($etfV['label']); ?>
+						<?php if ($etfV['key'] === $etfCur['row']) { ?><span class="etf-here">&#9664; <?php echo t('this site'); ?></span><?php } ?>
+					</td>
+					<td><?php echo $esc($etfV['php']); ?></td>
+					<td><span class="etf-pill etf-<?php echo $esc($etfV['state']); ?>"><?php echo $etfStateLabel[$etfV['state']]; ?></span></td>
+					<td class="text-muted"><?php echo $esc($etfV['note']); ?></td>
+				</tr>
+			<?php } ?>
+		</tbody>
+	</table>
+
+	<ul class="etf-tips">
+		<li>
+			<span class="etf-ico">&#128274;</span>
+			<span><?php echo t('Users with OTP enabled cannot use "Remember me" to skip the OTP step.'); ?></span>
+		</li>
+		<li>
+			<span class="etf-ico">&#128203;</span>
+			<span><?php echo t('Activity (codes sent, wrong codes, locks, IP bans, logins, changes to this page) is recorded in <strong>Dashboard &gt; Reports &gt; Logs</strong> under the channel %s. The codes themselves are never logged.', '<code>email_two_factor</code>'); ?></span>
+		</li>
+		<li class="etf-emergency">
+			<span class="etf-ico">&#128680;</span>
+			<span>
+				<strong><?php echo t('Emergency access (email not arriving / locked out)'); ?></strong><br />
+				<?php echo t('Add this line to %s (or any file loaded at startup) to switch OTP off site-wide temporarily:', '<code>application/bootstrap/app.php</code>'); ?><br />
+				<code>define('EMAIL_TWO_FACTOR_DISABLED', true);</code>
+			</span>
+		</li>
+	</ul>
+</div>
 
 <script type="text/javascript">
 $(function () {

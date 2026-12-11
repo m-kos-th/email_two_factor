@@ -11,6 +11,9 @@ This is the **Concrete CMS 8.x** branch (`concrete8`). concrete5 5.6.x releases 
 - **9.x:** Dashboard > Users > Email Two-Factor (OTP) and /two_factor_verify rendered blank (`Undefined variable $innerContent`). The pages had been installed while the views were named `*_c8.php`, so the core stored no view file name (`Pages.cFilename`) and the page lost its controller. The file name is now written straight to `Pages.cFilename` (`Page::update()` did not persist it on 9.5.7), once per package version from `on_start()` and again on install/upgrade, so existing installs are repaired on the next page load.
 - "Not supported yet" was shown for `IPLib\Address\AddressInterface`: it is an interface, so the check now uses `interface_exists()`.
 
+### Changed
+- Dashboard Notes are easier to scan: a coloured status box for this site, a supported-versions table with coloured status badges (the row for this site is highlighted), and the other notes as icon cards. The version table lives in `includes/supported_versions.php` (`versions`).
+
 ### Security
 - The OTP code no longer ends up in Reports > Logs. When "Log all emails" (`concrete.log.emails`) is on, the core wrote the whole email, code included, to the `sent_emails` channel, so anyone who can read the logs could use another user's code. The OTP email is now sent with body logging switched off for that request only (9.x still logs sender, recipient and subject; 8.x logs nothing for that email). The site setting itself is not changed.
 - `/two_factor_verify` Cancel now requires POST and a CSRF token (`etf_cancel`), so another site can no longer cancel a pending OTP challenge for the user.
