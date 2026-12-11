@@ -7,3 +7,14 @@
 
 # Release zips
 dist/
+
+# Secrets / local config (never commit)
+.env
+.env.*
+sftp.json*
+*.pem
+*.key
+
+# Backups / logs
+*.bak
+*.log
