@@ -475,7 +475,7 @@ class EmailTwoFactor
             $mh->addParameter('siteName', $this->siteName());
             $mh->to($ui->getUserEmail());
             $mh->load('email_two_factor_code', self::PKG_HANDLE);
-            $mh->sendMail();
+            $this->sendWithoutBodyLogging($mh);
 
             return true;
         } catch (\Throwable $e) {
@@ -485,6 +485,31 @@ class EmailTwoFactor
             }
 
             return false;
+        }
+    }
+
+    /**
+     * Sends a mail without the core writing its body (which holds the OTP code) to Reports > Logs.
+     * The core logs every email when concrete.log.emails is on, so the setting is switched for this
+     * request only (runtime, never saved) and put back afterwards. On 9.x the sender, recipient and
+     * subject are still logged (metadata only); 8.x has no metadata-only mode, so nothing is logged
+     * by the core there (this package still logs "code_sent" on its own channel).
+     */
+    protected function sendWithoutBodyLogging($mh)
+    {
+        $config = $this->app->make('config');
+        $previous = $config->get('concrete.log.emails');
+        $metadataOnly = 'Concrete\Core\Mail\Service::LOG_MAILS_ONLY_METADATA';
+        if (!$previous) {
+            $mh->sendMail();
+
+            return;
+        }
+        $config->set('concrete.log.emails', defined($metadataOnly) ? constant($metadataOnly) : false);
+        try {
+            $mh->sendMail();
+        } finally {
+            $config->set('concrete.log.emails', $previous);
         }
     }
 

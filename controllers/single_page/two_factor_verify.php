@@ -156,6 +156,9 @@ class TwoFactorVerify extends PageController
     /** POST: cancel and go back to the login page */
     public function cancel()
     {
+        if (!$this->isPost() || !$this->csrf->validate('etf_cancel')) {
+            $this->redirect('/two_factor_verify');
+        }
         $p = $this->service->getPending();
         if ($p) {
             $this->service->log('challenge_cancelled', $p['uID']);

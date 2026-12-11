@@ -30,6 +30,7 @@ $e = function ($s) {
 
 			<div class="etf-alert etf-alert-error"><?php echo $e($lockedMessage); ?></div>
 			<form method="post" action="<?php echo $view->action('cancel'); ?>">
+				<?php $token->output('etf_cancel'); ?>
 				<button type="submit" class="btn btn-primary primary etf-btn etf-btn-primary"><?php echo t('Back to sign in'); ?></button>
 			</form>
 
@@ -58,6 +59,7 @@ $e = function ($s) {
 			</form>
 
 			<form method="post" action="<?php echo $view->action('cancel'); ?>">
+				<?php $token->output('etf_cancel'); ?>
 				<button type="submit" class="btn btn-default btn-secondary etf-btn etf-btn-light"><?php echo t('Cancel / back to sign in'); ?></button>
 			</form>
 
