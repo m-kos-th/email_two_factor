@@ -216,12 +216,6 @@ class EmailTwoFactor
             return;
         }
         $uID = (int) $u->getUserID();
-        // DEBUG: remove after troubleshooting
-        try {
-            $this->log('debug_on_user_login', $uID, 'globalEnabled=' . (int) $this->isGloballyEnabled() . ' constant=' . (int) $this->isDisabledByConstant() . ' userEnabled=' . (int) $this->isEnabledForUser($uID) . ' verified=' . (int) $this->isVerified($uID));
-        } catch (Exception $e) {
-            // debug only
-        }
         if ($uID < 1 || !$this->isRequiredFor($uID) || $this->isVerified($uID)) {
             return;
         }
@@ -250,15 +244,6 @@ class EmailTwoFactor
         $uID = (int) $session->get('uID');
         if ($uID < 1) {
             return;
-        }
-        // DEBUG: remove after troubleshooting (logged once per session)
-        if (!$session->get('etf_dbg')) {
-            $session->set('etf_dbg', 1);
-            try {
-                $this->log('debug_gate', $uID, 'globalEnabled=' . (int) $this->isGloballyEnabled() . ' constant=' . (int) $this->isDisabledByConstant() . ' userEnabled=' . (int) $this->isEnabledForUser($uID) . ' verified=' . (int) $this->isVerified($uID));
-            } catch (Exception $e) {
-                // debug only: never break the page (e.g. missing table)
-            }
         }
         try {
             if (!$this->isRequiredFor($uID) || $this->isVerified($uID)) {
