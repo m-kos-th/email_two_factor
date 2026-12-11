@@ -14,13 +14,14 @@ Package handle: `email_two_factor`
 | Concrete | PHP | Status |
 |---|---|---|
 | Concrete CMS 8.x (target 8.5.7) | 7.1+ (tested target 7.4.33) | **Supported by this release** |
+| Concrete CMS 9.x (tested on 9.5.8) | 7.3+ (tested on 8.5) | **Compatibility mode in this release**: anything missing on 9.x is shown as "not supported yet" instead of an error |
 | concrete5 5.6.x | 5.3+ | Use the `concrete5.6` release |
 | concrete5 5.7.x | - | Not supported (see the `concrete5.7` branch, work in progress) |
-| Concrete CMS 9.x | - | Not verified |
+| Concrete CMS 10+ | - | Not supported yet |
 
 ## Download
 
-Download `email_two_factor-v1.2.1-concrete8.zip` from the [Releases](../../releases) page.
+Download `email_two_factor-v1.3.1-concrete8.zip` from the [Releases](../../releases) page.
 The zip already contains the `email_two_factor/` folder; extract it into `packages/`.
 
 ## Features
@@ -90,7 +91,7 @@ define('EMAIL_TWO_FACTOR_DISABLED', true);
 Dashboard > Reports > Logs, channel **Email Two Factor**. Events include `challenge_started`, `code_sent`,
 `code_resent`, `code_send_failed`, `code_incorrect`, `code_expired`, `code_locked`, `lock_alert_sent`,
 `ip_banned`, `login_completed`, `challenge_cancelled`, `user_enabled`, `user_disabled` and `settings_saved`.
-The code itself is never logged.
+The code itself is never logged. Since 1.3.1 this also holds when the core "Log all emails" setting is on: the OTP email is sent without its body being logged.
 
 ## Troubleshooting
 
