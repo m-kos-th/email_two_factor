@@ -24,8 +24,8 @@ email_two_factor/
 ├── src/Concrete/Service/EmailTwoFactor.php      core logic (service class)
 ├── controllers/single_page/two_factor_verify.php
 ├── controllers/single_page/dashboard/users/email_two_factor.php
-├── single_pages/two_factor_verify_c8.php
-└── single_pages/dashboard/users/email_two_factor_c8.php
+├── single_pages/two_factor_verify.php
+└── single_pages/dashboard/users/email_two_factor.php
 ```
 
 `controller.php` declares `EmailTwoFactorPackage` (global class) when `APP_VERSION` is below 8.0.0, and

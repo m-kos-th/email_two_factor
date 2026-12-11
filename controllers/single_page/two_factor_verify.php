@@ -4,10 +4,11 @@ namespace Concrete\Package\EmailTwoFactor\Controller\SinglePage;
 
 defined('C5_EXECUTE') or die('Access Denied.');
 
-$etfServiceFile = __DIR__ . '/../../src/Concrete/Service/EmailTwoFactor.php';
 // load only if present: this file is also autoloaded by the core while uninstalling the package
-if (is_file($etfServiceFile)) {
-    require_once $etfServiceFile;
+foreach (array('Compat.php', 'EmailTwoFactor.php') as $etfFile) {
+    if (is_file(__DIR__ . '/../../src/Concrete/Service/' . $etfFile)) {
+        require_once __DIR__ . '/../../src/Concrete/Service/' . $etfFile;
+    }
 }
 
 use Concrete\Core\Page\Controller\PageController;
@@ -15,7 +16,7 @@ use Concrete\Core\User\User;
 use Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor;
 
 /**
- * OTP entry page shown after login (single page: /two_factor_verify) - concrete5 / Concrete CMS 8.x
+ * OTP entry page shown after login (single page: /two_factor_verify) - Concrete CMS 8.x / 9.x
  */
 class TwoFactorVerify extends PageController
 {
@@ -79,8 +80,7 @@ class TwoFactorVerify extends PageController
         $this->set('message', $s->pullFlash());
         $this->set('errors', $this->errors);
 
-        // the 8.x view lives in its own file (the 5.6 one shares the same name with the 5.6 helpers)
-        $this->render('/two_factor_verify_c8', EmailTwoFactor::PKG_HANDLE);
+        // No $this->render(): the core renders single_pages/two_factor_verify.php itself (works on 8.x and 9.x).
     }
 
     /** POST: verify the code */

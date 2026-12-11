@@ -4,12 +4,13 @@
  * Sends a one-time password (OTP) to the user's email address at login.
  * 2FA can be enabled per user.
  *
- * Release for Concrete CMS 8.x (PHP 7.1+) only - branch "concrete8".
+ * Release for Concrete CMS 8.x (PHP 7.1+) and 9.x (PHP 7.3+) - branch "concrete8".
+ * Anything missing in a newer Concrete version is reported as "not supported yet" instead of a fatal error.
  * For concrete5 5.6.x use the "concrete5.6" branch / release.
  */
 
 /* ===================================================================
- * concrete5 / Concrete CMS 8.x
+ * concrete5 / Concrete CMS 8.x and 9.x
  * ================================================================= */
 namespace Concrete\Package\EmailTwoFactor {
 
@@ -20,7 +21,7 @@ namespace Concrete\Package\EmailTwoFactor {
 	use Concrete\Core\Package\Package;
 	use Concrete\Core\Page\Page;
 	use Concrete\Core\Page\Single as SinglePage;
-	use Concrete\Core\Page\Theme\ThemeRouteCollection;
+	use Concrete\Package\EmailTwoFactor\Service\Compat;
 	use Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor;
 	use Exception;
 
@@ -33,7 +34,7 @@ namespace Concrete\Package\EmailTwoFactor {
 			// > 7.9.9 -> the package uses the non-legacy namespace: src/Concrete is mapped to Concrete\Package\EmailTwoFactor
 			protected $appVersionRequired = '8.0.0';
 
-			protected $pkgVersion = '1.2.1';
+			protected $pkgVersion = '1.3.1';
 
 			protected $pkgAutoloaderMapCoreExtensions = true;
 
@@ -57,55 +58,96 @@ namespace Concrete\Package\EmailTwoFactor {
 					return;
 				}
 
-				// The OTP page uses the same core theme as /login
-				$app->make(ThemeRouteCollection::class)->setThemeByRoute(
-					'/two_factor_verify',
-					VIEW_CORE_THEME,
-					VIEW_CORE_THEME_TEMPLATE_BACKGROUND_IMAGE
-				);
+				// One-time repair of the single pages' view file name (see fixSinglePageFilename)
+				$this->repairPagesOnce();
 
-				$director = $app->make('director');
-				// 1) After a successful /login: clear the session and send the OTP
-				$director->addListener('on_user_login', function ($event) use ($app) {
-					$app->make(EmailTwoFactor::class)->onUserLogin($event);
-				});
-				// 2) Gate on every page render: stops "Remember me" cookie logins from skipping the OTP
-				$director->addListener('on_start', function ($event) use ($app) {
-					$app->make(EmailTwoFactor::class)->gate();
-				});
+				// Anything missing in this Concrete version (e.g. after an upgrade) must never break the site:
+				// record a "not supported yet" notice for the Dashboard page and skip the OTP step instead.
+				try {
+					if (Compat::hasCriticalProblems()) {
+						Compat::recordRuntimeError($app, 'on_start', Compat::describe(Compat::problems()));
+
+						return;
+					}
+
+					// The OTP page uses the same core theme as /login (8.x constants / 9.x app.theme_paths)
+					Compat::applyLoginTheme($app, '/two_factor_verify');
+
+					$director = $app->make('director');
+					// 1) After a successful /login: clear the session and send the OTP
+					$director->addListener('on_user_login', function ($event) use ($app) {
+						try {
+							$app->make(EmailTwoFactor::class)->onUserLogin($event);
+						} catch (\Throwable $e) {
+							Compat::recordRuntimeError($app, 'on_user_login', $e);
+						}
+					});
+					// 2) Gate on every page render: stops "Remember me" cookie logins from skipping the OTP
+					$director->addListener('on_start', function ($event) use ($app) {
+						try {
+							$app->make(EmailTwoFactor::class)->gate();
+						} catch (\Throwable $e) {
+							Compat::recordRuntimeError($app, 'gate', $e);
+						}
+					});
+				} catch (\Throwable $e) {
+					Compat::recordRuntimeError($app, 'on_start', $e);
+				}
 			}
 
 			private function loadService()
 			{
-				$file = __DIR__ . '/src/Concrete/Service/EmailTwoFactor.php';
-				if (!is_file($file)) {
+				$dir = __DIR__ . '/src/Concrete/Service/';
+				if (!is_file($dir . 'EmailTwoFactor.php') || !is_file($dir . 'Compat.php')) {
 					return false;
 				}
-				require_once $file;
+				require_once $dir . 'Compat.php';
+				require_once $dir . 'EmailTwoFactor.php';
 
 				return true;
 			}
 
-			public function install()
+			/** Throws a normal Exception (shown as a message on the Extend page) when this Concrete version is not supported */
+			private function assertSupported()
 			{
 				if (!$this->loadService()) {
-					throw new Exception(t('Package files are incomplete: src/Concrete/Service/EmailTwoFactor.php is missing.'));
+					throw new Exception(t('Package files are incomplete: src/Concrete/Service/EmailTwoFactor.php or Compat.php is missing.'));
 				}
-				$pkg = parent::install(); // creates tables from db.xml
-				$this->setupPages($pkg);
-				$this->setupDefaults();
+				if (Compat::hasCriticalProblems()) {
+					throw new Exception(Compat::describe(Compat::problems()));
+				}
+			}
+
+			public function install()
+			{
+				$this->assertSupported();
+				try {
+					$pkg = parent::install(); // creates tables from db.xml
+					$this->setupPages($pkg);
+					$this->setupDefaults();
+				} catch (Exception $e) {
+					throw $e;
+				} catch (\Throwable $e) {
+					// e.g. a missing core function in a newer Concrete version: show a message, not an error page
+					throw new Exception(t('Not supported yet on Concrete CMS %s: %s', Compat::appVersion(), $e->getMessage()));
+				}
 
 				return $pkg;
 			}
 
 			public function upgrade()
 			{
-				if (!$this->loadService()) {
-					throw new Exception(t('Package files are incomplete: src/Concrete/Service/EmailTwoFactor.php is missing.'));
+				$this->assertSupported();
+				try {
+					parent::upgrade();
+					$this->setupPages($this->getPackageEntity());
+					$this->setupDefaults();
+					Compat::clearRuntimeError($this->app);
+				} catch (Exception $e) {
+					throw $e;
+				} catch (\Throwable $e) {
+					throw new Exception(t('Not supported yet on Concrete CMS %s: %s', Compat::appVersion(), $e->getMessage()));
 				}
-				parent::upgrade();
-				$this->setupPages($this->getPackageEntity());
-				$this->setupDefaults();
 			}
 
 			public function uninstall()
@@ -130,6 +172,7 @@ namespace Concrete\Package\EmailTwoFactor {
 					$p = SinglePage::add('/two_factor_verify', $pkg);
 					$this->hideFromNav($p);
 				}
+				$this->fixSinglePageFilename($p, $pkg);
 
 				$d = Page::getByPath('/dashboard/users/email_two_factor');
 				if (!is_object($d) || $d->isError() || !$d->getCollectionID()) {
@@ -138,8 +181,65 @@ namespace Concrete\Package\EmailTwoFactor {
 						$d->update(array('cName' => t('Email Two-Factor (OTP)')));
 					}
 				}
+				$this->fixSinglePageFilename($d, $pkg);
 				if (is_object($d) && !$d->isError() && CollectionKey::getByHandle('icon_dashboard')) {
-					$d->setAttribute('icon_dashboard', 'fa fa-lock');
+					// 9.x ships Font Awesome 5 (fas), 8.x Font Awesome 4 (fa)
+					$d->setAttribute('icon_dashboard', version_compare(Compat::appVersion(), '9.0.0', '>=') ? 'fas fa-lock' : 'fa fa-lock');
+				}
+			}
+
+			/**
+			 * Makes sure the page points at its view file (Pages.cFilename).
+			 * Releases up to 1.3.0 named the views *_c8.php, so the core stored no file name for these pages;
+			 * on 9.x such a page loses its controller and renders blank (Undefined variable $innerContent).
+			 */
+			private function fixSinglePageFilename($page, $pkg)
+			{
+				if (!is_object($page) || $page->isError() || !$page->getCollectionID()) {
+					return true;
+				}
+				try {
+					$file = SinglePage::getPathToNode($page->getCollectionPath(), $pkg);
+					if ($file && (string) $page->getCollectionFilename() !== (string) $file) {
+						// Written directly: Page::update() did not persist cFilename on 9.5.7
+						$this->app->make(Connection::class)->executeQuery(
+							'update Pages set cFilename = ? where cID = ?',
+							array($file, (int) $page->getCollectionID())
+						);
+						if (method_exists($page, 'refreshCache')) {
+							$page->refreshCache();
+						}
+					}
+
+					return true;
+				} catch (\Throwable $e) {
+					Compat::recordRuntimeError($this->app, 'fixSinglePageFilename', $e);
+
+					return false;
+				}
+			}
+
+			/** Runs fixSinglePageFilename() once per package version, from on_start (no need to click Update) */
+			private function repairPagesOnce()
+			{
+				try {
+					$config = new \Concrete\Core\Config\Repository\Liaison($this->app->make('config/database'), $this->pkgHandle);
+					if ($config->get('runtime.pages_repaired') === $this->pkgVersion) {
+						return;
+					}
+					$pkg = $this->getPackageEntity();
+					if (!is_object($pkg)) {
+						return;
+					}
+					$ok = true;
+					foreach (array('/two_factor_verify', '/dashboard/users/email_two_factor') as $path) {
+						$ok = $this->fixSinglePageFilename(Page::getByPath($path), $pkg) && $ok;
+					}
+					if ($ok) {
+						$config->save('runtime.pages_repaired', $this->pkgVersion);
+					}
+				} catch (\Throwable $e) {
+					Compat::recordRuntimeError($this->app, 'repairPagesOnce', $e);
 				}
 			}
 

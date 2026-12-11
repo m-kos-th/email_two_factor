@@ -19,7 +19,7 @@ use Exception;
 use IPLib\Address\AddressInterface;
 
 /**
- * Email Two-Factor (OTP) - core logic for concrete5 / Concrete CMS 8.x
+ * Email Two-Factor (OTP) - core logic for Concrete CMS 8.x and 9.x (version differences go through Compat)
  *
  * Flow overview (mirrors the 5.6 version, adapted to the 8.x session / event API):
  *  1) The user passes the normal login form -> core fires the on_user_login event
@@ -155,7 +155,7 @@ class EmailTwoFactor
             return false;
         }
         if (!isset($this->userCache[$uID])) {
-            $r = $this->db()->fetchColumn('select uID from EmailTwoFactorUsers where uID = ?', array($uID));
+            $r = $this->dbFetchOne('select uID from EmailTwoFactorUsers where uID = ?', array($uID));
             $this->userCache[$uID] = ($r > 0);
         }
 
@@ -191,7 +191,7 @@ class EmailTwoFactor
 
     public function getEnabledUserIDs()
     {
-        $ids = $this->db()->executeQuery('select uID from EmailTwoFactorUsers')->fetchAll(\PDO::FETCH_COLUMN);
+        $ids = $this->dbFetchFirstColumn('select uID from EmailTwoFactorUsers');
 
         return is_array($ids) ? array_map('intval', $ids) : array();
     }
@@ -249,7 +249,7 @@ class EmailTwoFactor
             if (!$this->isRequiredFor($uID) || $this->isVerified($uID)) {
                 return;
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             // e.g. the EmailTwoFactorUsers table is missing: do not break every page of a logged-in user
             $this->log('gate_check_failed', $uID, $e->getMessage());
 
@@ -289,7 +289,7 @@ class EmailTwoFactor
     public function startChallenge($uID, $remember = 0, $source = '')
     {
         $session = $this->session();
-        $postLogin = $session->get(PostLoginLocation::POSTLOGIN_SESSION_KEY);
+        $postLogin = $session->get($this->postLoginKey());
 
         // Log the user out of the session (drops the session data, the "Remember me" cookie and its token)
         $user = $this->app->make(User::class);
@@ -455,7 +455,7 @@ class EmailTwoFactor
             if ($name !== '' && $name !== null) {
                 return (string) $name;
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             // fall through
         }
 
@@ -478,7 +478,7 @@ class EmailTwoFactor
             $mh->sendMail();
 
             return true;
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->log('mail_exception', $ui->getUserID(), $e->getMessage()); // never log the code itself
             if ($this->session()->has(self::SESSION_KEY)) {
                 $this->updatePending(array('sendFailed' => 1));
@@ -555,7 +555,7 @@ class EmailTwoFactor
     {
         try {
             return (bool) $this->failedLoginService()->getCategory()->isEnabled();
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             return false;
         }
     }
@@ -563,24 +563,41 @@ class EmailTwoFactor
     /** Counts a failed code as a failed login for this IP. Returns true if the IP is now banned. */
     protected function registerIpFailure()
     {
-        $service = $this->failedLoginService();
-        $service->registerEvent();
-        if ($service->isThresholdReached()) {
-            $service->addToBlacklistForThresholdReached();
-            $this->log('ip_banned', 0, 'IP ban threshold reached');
-        }
+        try {
+            $service = $this->failedLoginService();
+            $service->registerEvent();
+            if ($service->isThresholdReached()) {
+                // 8.x: ...Blacklist..., 9.x: ...Denylist...
+                Compat::callFirst($service, array('addToDenylistForThresholdReached', 'addToBlacklistForThresholdReached'));
+                $this->log('ip_banned', 0, 'IP ban threshold reached');
+            }
 
-        return (bool) $service->isBlacklisted();
+            return $this->isIpBanned();
+        } catch (\Throwable $e) {
+            $this->log('ip_ban_not_supported', 0, $e->getMessage());
+
+            return false;
+        }
     }
 
     public function isIpBanned()
     {
-        return (bool) $this->failedLoginService()->isBlacklisted();
+        try {
+            list($called, $result) = Compat::callFirst($this->failedLoginService(), array('isDenylisted', 'isBlacklisted'));
+
+            return $called && (bool) $result;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public function ipBanMessage()
     {
-        return (string) $this->failedLoginService()->getErrorMessage();
+        try {
+            return (string) $this->failedLoginService()->getErrorMessage();
+        } catch (\Throwable $e) {
+            return t('Too many failed attempts from your IP address. Please try again later.');
+        }
     }
 
     /** Puts a pending login into the "locked because the IP is banned" state */
@@ -609,7 +626,7 @@ class EmailTwoFactor
             $mh->load('email_two_factor_locked', self::PKG_HANDLE);
             $mh->sendMail();
             $this->log('lock_alert_sent', $uID);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->log('lock_alert_failed', $uID, $e->getMessage());
         }
     }
@@ -618,7 +635,7 @@ class EmailTwoFactor
     {
         try {
             return (string) $this->app->make(AddressInterface::class);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             return '-';
         }
     }
@@ -643,7 +660,7 @@ class EmailTwoFactor
             }
             $line = str_replace(array("\r", "\n"), ' ', $line);
             $this->app->make(LoggerFactory::class)->createLogger(self::LOG_CHANNEL)->notice($line);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             // logging must never break the login flow
         }
     }
@@ -681,7 +698,7 @@ class EmailTwoFactor
         $this->clearPending();
         self::$completing = true;
         try {
-            $u = User::loginByUserID($uID); // sets the login session vars
+            $u = Compat::loginByUserID($this->app, $uID); // sets the login session vars (8.x User::loginByUserID, 9.x LoginService)
         } finally {
             self::$completing = false;
         }
@@ -694,15 +711,26 @@ class EmailTwoFactor
 
         // restore the post-login destination that was saved before the session was cleared
         if (!empty($p['postLogin'])) {
-            $session->set(PostLoginLocation::POSTLOGIN_SESSION_KEY, $p['postLogin']);
+            $session->set($this->postLoginKey(), $p['postLogin']);
         }
 
-        $authType = AuthenticationType::getByHandle('concrete');
-        if ($authType) {
-            $u->setLastAuthType($authType);
-            if (!empty($p['remember'])) {
-                $u->setAuthTypeCookie('concrete');
+        try {
+            $authType = AuthenticationType::getByHandle('concrete');
+            if ($authType) {
+                if (method_exists($u, 'setLastAuthType')) {
+                    $u->setLastAuthType($authType);
+                }
+                if (!empty($p['remember'])) {
+                    if (method_exists($u, 'setAuthTypeCookie')) {
+                        $u->setAuthTypeCookie('concrete');
+                    } else {
+                        $this->log('remember_me_not_supported', $uID, 'User::setAuthTypeCookie not found in Concrete ' . Compat::appVersion());
+                    }
+                }
             }
+        } catch (\Throwable $e) {
+            // "Remember me" is optional: the user is already signed in
+            $this->log('remember_me_not_supported', $uID, $e->getMessage());
         }
 
         return (string) $this->app->make('url/manager')->resolve(array('/login', 'login_complete'));
@@ -738,6 +766,35 @@ class EmailTwoFactor
     /* ---------------------------------------------------------------
      * Helpers
      * ------------------------------------------------------------- */
+
+    protected function postLoginKey()
+    {
+        return class_exists('Concrete\Core\User\PostLoginLocation')
+            ? PostLoginLocation::POSTLOGIN_SESSION_KEY
+            : 'ccmPostLoginLocation';
+    }
+
+    /** First column of the first row (DBAL 2: fetchColumn, DBAL 3: fetchOne) */
+    protected function dbFetchOne($sql, array $params = array())
+    {
+        $db = $this->db();
+        if (method_exists($db, 'fetchOne')) {
+            return $db->fetchOne($sql, $params);
+        }
+
+        return $db->fetchColumn($sql, $params);
+    }
+
+    /** First column of every row (DBAL 2: fetchAll(FETCH_COLUMN), DBAL 3: fetchFirstColumn) */
+    protected function dbFetchFirstColumn($sql, array $params = array())
+    {
+        $db = $this->db();
+        if (method_exists($db, 'fetchFirstColumn')) {
+            return $db->fetchFirstColumn($sql, $params);
+        }
+
+        return $db->executeQuery($sql, $params)->fetchAll(\PDO::FETCH_COLUMN);
+    }
 
     /** @return \Symfony\Component\HttpFoundation\Session\Session */
     protected function session()

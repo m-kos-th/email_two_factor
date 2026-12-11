@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 This is the **Concrete CMS 8.x** branch (`concrete8`). concrete5 5.6.x releases are on the `concrete5.6` branch.
 
+## [1.3.1] - 2026-12-11 - Concrete CMS 8.x + 9.x
+
+### Fixed
+- **9.x:** Dashboard > Users > Email Two-Factor (OTP) and /two_factor_verify rendered blank (`Undefined variable $innerContent`). The pages had been installed while the views were named `*_c8.php`, so the core stored no view file name (`Pages.cFilename`) and the page lost its controller. The file name is now written straight to `Pages.cFilename` (`Page::update()` did not persist it on 9.5.7), once per package version from `on_start()` and again on install/upgrade, so existing installs are repaired on the next page load.
+- "Not supported yet" was shown for `IPLib\Address\AddressInterface`: it is an interface, so the check now uses `interface_exists()`.
+
+## [1.3.0] - 2026-12-11 - Concrete CMS 8.x + 9.x
+
+### Added
+- **Concrete CMS 9.x support (compatibility mode).** New `src/Concrete/Service/Compat.php` wraps every core API that differs between 8.x and 9.x.
+- "Not supported yet" notices on Dashboard > Users > Email Two-Factor (OTP): missing core classes/methods, and the last error caught at runtime (with a "Hide this notice" button). Also logged to the `email_two_factor` channel.
+
+### Fixed
+- **9.x:** Dashboard > Users > Email Two-Factor (OTP) was blank (`Undefined variable $innerContent`), so the settings and the user list did not show. The views are now the standard single page files (`single_pages/dashboard/users/email_two_factor.php`, `single_pages/two_factor_verify.php`, renamed from `*_c8.php`) and the controllers no longer call `render()`.
+- **9.x:** `Undefined constant VIEW_CORE_THEME_TEMPLATE_BACKGROUND_IMAGE` in `on_start()` broke every page. The OTP page theme is now read from `app.theme_paths['/login']`, falling back to the 8.x constants.
+- **9.x:** IP-ban calls use `isDenylisted` / `addToDenylistForThresholdReached` when the 8.x `...Blacklist...` methods are missing.
+- DB calls use `fetchOne` / `fetchFirstColumn` when available (DBAL 3), `fetchColumn` / `fetchAll` otherwise.
+
+### Changed
+- `on_start()`, the login/gate listeners, `install()` and `upgrade()` no longer throw PHP errors: a missing API becomes a message on the Extend page (install/upgrade) or a Dashboard notice (runtime). If a critical API is missing, the OTP step is skipped (fail open) so admins are not locked out.
+- Dashboard icon uses `fas fa-lock` on 9.x (Font Awesome 5).
+
 ## [1.2.1] - 2026-12-01 - Concrete CMS 8.x
 
 ### Changed (release)

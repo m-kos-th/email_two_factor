@@ -1,7 +1,7 @@
 <?php
 defined('C5_EXECUTE') or die('Access Denied.');
 
-/* Concrete CMS 8.x view of Dashboard > Users > Email Two-Factor (OTP) (the 5.6 view is email_two_factor.php) */
+/* Concrete CMS 8.x / 9.x view of Dashboard > Users > Email Two-Factor (OTP) (the 5.6 view is email_two_factor.php) */
 $esc = function ($s) {
     return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 };
@@ -13,6 +13,35 @@ if (!empty($denied)) {
 }
 ?>
 
+<?php if (!empty($compatProblems)) { ?>
+	<?php
+	$etfCritical = false;
+	$etfNames = array();
+	foreach ($compatProblems as $etfP) {
+		$etfCritical = $etfCritical || $etfP['critical'];
+		$etfNames[] = $etfP['feature'];
+	}
+	?>
+	<div class="alert <?php echo $etfCritical ? 'alert-danger' : 'alert-warning'; ?>">
+		<strong><?php echo t('Not supported yet on this Concrete version (%s)', $esc(defined('APP_VERSION') ? APP_VERSION : '?')); ?></strong><br />
+		<?php echo t('These core features could not be found, probably because Concrete was upgraded and the API changed:'); ?>
+		<?php echo $esc(implode(', ', $etfNames)); ?>.
+		<?php echo $etfCritical
+			? t('The OTP step is switched off until this is fixed; users sign in without an OTP.')
+			: t('Only the related features are switched off; the OTP step itself still works.'); ?>
+	</div>
+<?php } ?>
+<?php if (!empty($compatRuntimeError)) { ?>
+	<div class="alert alert-warning">
+		<strong><?php echo t('Not supported yet: a feature failed on this Concrete version and was skipped instead of showing an error.'); ?></strong><br />
+		<code><?php echo $esc($compatRuntimeError['message']); ?></code><br />
+		<small><?php echo t('Concrete %s, %s. Details are also in Dashboard > Reports > Logs (channel "email_two_factor").', $esc($compatRuntimeError['version']), $esc(date('Y-m-d H:i:s', (int) $compatRuntimeError['time']))); ?></small>
+		<form method="post" action="<?php echo $view->action('clear_runtime_error'); ?>" style="margin-top:8px">
+			<?php $token->output('etf_clear_runtime_error'); ?>
+			<button type="submit" class="btn btn-default btn-secondary btn-sm"><?php echo t('Hide this notice'); ?></button>
+		</form>
+	</div>
+<?php } ?>
 <?php if (!empty($globallyDisabledByConstant)) { ?>
 	<div class="alert alert-danger"><?php echo t('OTP is switched off by EMAIL_TWO_FACTOR_DISABLED, so it currently has no effect on sign-in.'); ?></div>
 <?php } ?>
@@ -158,7 +187,7 @@ if (!empty($denied)) {
 <ul class="text-muted">
 	<li><?php echo t('Users with OTP enabled cannot use "Remember me" to skip the OTP step.'); ?></li>
 	<?php $etfSupport = include dirname(__FILE__) . '/../../../includes/supported_versions.php'; $etfCur = $etfSupport['current']; ?>
-	<li><?php echo t('Supported versions: concrete5 5.6.x (PHP 5.3 to 5.6) and Concrete CMS 8.x (PHP 7.1 or newer). Verified against 5.6.3.4 and 8.5.7. concrete5 5.7.x is not supported and Concrete CMS 9.x has not been verified.'); ?></li>
+	<li><?php echo t('Supported versions: concrete5 5.6.x (PHP 5.3 to 5.6), Concrete CMS 8.x (PHP 7.1 or newer) and Concrete CMS 9.x (PHP 7.3 or newer). Verified against 5.6.3.4 and 8.5.7; 9.x runs in compatibility mode, so anything that is not available there is shown as "not supported yet" instead of an error. concrete5 5.7.x is not supported.'); ?></li>
 	<li><?php echo t('This site: Concrete %s, PHP %s.', $esc($etfCur['app']), $esc($etfCur['php'])); ?> <?php echo $esc($etfCur['message']); ?></li>
 	<li><?php echo t('Activity (codes sent, wrong codes, locks, IP bans, logins, changes to this page) is recorded in Dashboard > Reports > Logs under the channel "email_two_factor". The codes themselves are never logged.'); ?></li>
 	<li><?php echo t('Emergency access (email not arriving / locked out): add this line to application/bootstrap/app.php (or any file loaded at startup) to switch OTP off site-wide temporarily: define(\'EMAIL_TWO_FACTOR_DISABLED\', true);'); ?></li>

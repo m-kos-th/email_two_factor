@@ -4,16 +4,18 @@ namespace Concrete\Package\EmailTwoFactor\Controller\SinglePage\Dashboard\Users;
 
 defined('C5_EXECUTE') or die('Access Denied.');
 
-$etfServiceFile = __DIR__ . '/../../../../src/Concrete/Service/EmailTwoFactor.php';
 // load only if present: this file is also autoloaded by the core while uninstalling the package
-if (is_file($etfServiceFile)) {
-    require_once $etfServiceFile;
+foreach (array('Compat.php', 'EmailTwoFactor.php') as $etfFile) {
+    if (is_file(__DIR__ . '/../../../../src/Concrete/Service/' . $etfFile)) {
+        require_once __DIR__ . '/../../../../src/Concrete/Service/' . $etfFile;
+    }
 }
 
 use Concrete\Core\Page\Controller\DashboardPageController;
 use Concrete\Core\User\User;
 use Concrete\Core\User\UserInfo;
 use Concrete\Core\User\UserList;
+use Concrete\Package\EmailTwoFactor\Service\Compat;
 use Concrete\Package\EmailTwoFactor\Service\EmailTwoFactor as Service;
 
 /**
@@ -36,6 +38,20 @@ class EmailTwoFactor extends DashboardPageController
         $this->denied = !($u->isRegistered() && $u->isSuperUser());
         $this->set('denied', $this->denied);
         $this->service = $this->app->make(Service::class);
+
+        // "not supported yet" notices (missing core APIs, or an error caught while running on this Concrete version)
+        $this->set('compatProblems', Compat::problems());
+        $this->set('compatRuntimeError', Compat::lastRuntimeError($this->app));
+    }
+
+    /** POST: hide the last "not supported yet" runtime notice */
+    public function clear_runtime_error()
+    {
+        if (!$this->denied && $this->isPost() && $this->token->validate('etf_clear_runtime_error')) {
+            Compat::clearRuntimeError($this->app);
+        }
+
+        return $this->redirect('/dashboard/users/email_two_factor');
     }
 
     public function view($status = null)
@@ -99,7 +115,8 @@ class EmailTwoFactor extends DashboardPageController
         $this->set('currentUID', (int) $u->getUserID());
         $this->set('form', $this->app->make('helper/form'));
 
-        $this->render('/dashboard/users/email_two_factor_c8', Service::PKG_HANDLE);
+        // No $this->render(): the core renders single_pages/dashboard/users/email_two_factor.php itself.
+        // (Calling render() with a different file left the 9.x Dashboard theme without $innerContent = blank page.)
     }
 
     public function save_settings()
